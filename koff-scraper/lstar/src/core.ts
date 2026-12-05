@@ -47,6 +47,8 @@ export interface ScrapedProduct {
   name: string;
   model: string;
   sku: string;
+  /** Артикулният номер на LStar – за импорта в тяхната количка. */
+  orderCode?: string;
   ean: string;
   priceEur: number | null;
   inStock: boolean | null;
@@ -284,6 +286,7 @@ export async function scrapeLstar(options: ScrapeOptions): Promise<{ rows: CsvRo
         name: item.name || page?.name || "",
         model,
         sku,
+        orderCode: page?.orderCode ?? "",
         ean,
         priceEur: price,
         inStock: page?.inStock ?? null,

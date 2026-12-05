@@ -53,6 +53,9 @@ export interface ProductPage {
   model: string;
   /** SKU на производителя (mpn); ако липсва – вътрешният номер на варианта. */
   sku: string;
+  /** Артикулният номер на LStar (sku на първия вариант, напр. 5777621) – по него
+   *  импортът на количката им намира продукта (pkg-supplier-carts). */
+  orderCode: string;
   /** Цената, както я дава сайтът – виж priceBasis, преди да я ползваш за база. */
   priceEur: number | null;
   priceBasis: PriceBasis;
@@ -267,6 +270,7 @@ export function parseProductPage(html: string): ProductPage {
     brand: clean(str(manufacturer.name)),
     model: clean(str(product.model)),
     sku: clean(sku),
+    orderCode: clean(str(main.sku)),
     priceEur: priceRaw !== null && priceRaw > 0 ? priceRaw : null,
     priceBasis,
     vatRatio,

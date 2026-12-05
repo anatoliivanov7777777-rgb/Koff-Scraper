@@ -139,6 +139,11 @@ describe("details", () => {
     expect(rowOf(product({ inStock: null })).stock).toBe(0);
   });
 
+  it("LStar's own article number goes to the shop for their cart import", () => {
+    expect(rowOf(product({ orderCode: " 5777621 " })).supplierOrderCode).toBe("5777621");
+    expect(rowOf(product({})).supplierOrderCode).toBe("");
+  });
+
   it("LStar's internal code and an EAN are never sent as the manufacturer's code", () => {
     expect(rowOf(product({ sku: "949736" })).supplierSku).toBe("");
     expect(rowOf(product({ sku: "3666339489977" })).supplierSku).toBe("");

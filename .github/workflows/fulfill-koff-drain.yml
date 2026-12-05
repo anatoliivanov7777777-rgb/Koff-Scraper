@@ -78,3 +78,32 @@ jobs:
           type run.log
           if not "%RC%"=="0" powershell -NoProfile -Command "Get-Content -Encoding UTF8 run.log -Tail 20 | ForEach-Object { '::error::' + $_ }"
           exit /b %RC%
+      # pkg-supplier-carts (owner, 2026-12-05): right after Koff, the same run
+      # puts the PhonePlay / Homescreen / Omax / LStar lines of the orders into
+      # those suppliers' carts. It never places an order - the owner confirms
+      # each cart himself. Runs even if the Koff step failed (Koff being down
+      # must not hold the other suppliers back).
+      #
+      # DRY RUN until the repository variable SUPPLIER_CART_LIVE is "true"
+      # (Settings -> Secrets and variables -> Actions -> Variables): the dry
+      # run logs in and checks every waiting line, but adds nothing.
+      - name: Run supplier-cart drain (PhonePlay, Homescreen, Omax, LStar)
+        if: ${{ !cancelled() }}
+        env:
+          CASEKING_CONVEX_URL: ${{ secrets.CASEKING_SYNC_CONVEX_URL }}
+          CASEKING_SYNC_SECRET: ${{ secrets.CASEKING_SYNC_DEV_SECRET }}
+          SUPPLIER_CART_LIVE: ${{ vars.SUPPLIER_CART_LIVE || 'false' }}
+          PHONEPLAY_EMAIL: ${{ secrets.PHONEPLAY_EMAIL }}
+          PHONEPLAY_PASSWORD: ${{ secrets.PHONEPLAY_PASSWORD }}
+          HOMESCREEN_EMAIL: ${{ secrets.HOMESCREEN_EMAIL }}
+          HOMESCREEN_PASSWORD: ${{ secrets.HOMESCREEN_PASSWORD }}
+          OMAX_EMAIL: ${{ secrets.OMAX_EMAIL }}
+          OMAX_PASSWORD: ${{ secrets.OMAX_PASSWORD }}
+          LSTAR_EMAIL: ${{ secrets.LSTAR_EMAIL }}
+          LSTAR_PASSWORD: ${{ secrets.LSTAR_PASSWORD }}
+        run: |
+          node supplier-cart-drain.mjs > supplier-run.log 2>&1
+          set RC=%ERRORLEVEL%
+          type supplier-run.log
+          if not "%RC%"=="0" powershell -NoProfile -Command "Get-Content -Encoding UTF8 supplier-run.log -Tail 20 | ForEach-Object { '::error::' + $_ }"
+          exit /b %RC%
