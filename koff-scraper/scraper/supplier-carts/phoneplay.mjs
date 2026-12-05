@@ -35,6 +35,8 @@ export function verdictFromAddResponse(status, text) {
 }
 
 export default {
+  // A real product of this supplier (seen 2026-12-05), for SUPPLIER_CART_PROBE.
+  probeCode: "61767",
   id: "phoneplay",
   label: "PhonePlay",
   origin,

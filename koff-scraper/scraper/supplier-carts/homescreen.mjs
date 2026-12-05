@@ -79,6 +79,8 @@ export function verdictsFromBulk(ready, status, text) {
 }
 
 export default {
+  // A real product of this supplier (seen 2026-12-05), for SUPPLIER_CART_PROBE.
+  probeCode: "MCR281",
   id: "homescreen",
   label: "Homescreen",
   origin,

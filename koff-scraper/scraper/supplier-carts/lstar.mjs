@@ -74,6 +74,8 @@ async function exportCart(page) {
 }
 
 export default {
+  // A real product of this supplier (seen 2026-12-05), for SUPPLIER_CART_PROBE.
+  probeCode: "5777621",
   id: "lstar",
   label: "LStar",
   origin,

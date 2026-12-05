@@ -50,6 +50,8 @@ export function rpcBody(groups) {
 }
 
 export default {
+  // A real product of this supplier (seen 2026-12-05), for SUPPLIER_CART_PROBE.
+  probeCode: "64988",
   id: "omax",
   label: "Omax",
   origin,

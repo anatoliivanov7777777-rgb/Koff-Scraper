@@ -16,6 +16,8 @@
 //                              readable?) without claiming a line or touching
 //                              a cart.
 //   SUPPLIER_CARTS=phoneplay,omax - optional: only these suppliers.
+//   SUPPLIER_CART_PROBE=true - dry run with one known product per supplier
+//                              instead of the queue (never in live mode).
 //
 // A supplier with no e-mail/password in GitHub Secrets is skipped; its lines
 // simply wait (status "Изчаква" in the admin panel).
@@ -82,7 +84,7 @@ function errorText(error) {
  * One supplier, start to finish. `openPage` gives a fresh browser page;
  * the page is opened only if there is at least one waiting line.
  */
-export async function drainSupplier({ adapter, client, openPage, credentials, live, logger = console }) {
+export async function drainSupplier({ adapter, client, openPage, credentials, live, probe = false, logger = console }) {
   const label = adapter.label;
   let session = null;
 
@@ -96,7 +98,11 @@ export async function drainSupplier({ adapter, client, openPage, credentials, li
 
   try {
     if (!live) {
-      const rows = await client.peekPending({ supplier: adapter.id, limit: BATCH });
+      // PROBE: one known product of the supplier instead of the queue, to test
+      // the login and the lookups before any real order line is waiting.
+      const rows = probe && adapter.probeCode
+        ? [{ _id: `probe-${adapter.id}`, orderNumber: "ПРОБА", orderItemIndex: 0, code: adapter.probeCode, quantity: 1 }]
+        : await client.peekPending({ supplier: adapter.id, limit: BATCH });
       if (rows.length === 0) return { supplier: adapter.id, status: "idle" };
       await ensureSession();
       const prepared = await adapter.prepare(session.page, rows);
@@ -159,6 +165,7 @@ export async function drainSupplier({ adapter, client, openPage, credentials, li
 
 export async function drainAllSuppliers({ client, browser, env = process.env, adapters = ADAPTERS, logger = console }) {
   const live = env.SUPPLIER_CART_LIVE === "true";
+  const probe = !live && env.SUPPLIER_CART_PROBE === "true";
   const only = String(env.SUPPLIER_CARTS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   logger.log?.(live ? "Кошници на доставчиците: РЕАЛНО пускане" : "Кошници на доставчиците: ПРОБА (нищо не се добавя)");
   if (live) {
@@ -177,7 +184,7 @@ export async function drainAllSuppliers({ client, browser, env = process.env, ad
       continue;
     }
     try {
-      summary.push(await drainSupplier({ adapter, client, openPage: () => browser.newPage(), credentials, live, logger }));
+      summary.push(await drainSupplier({ adapter, client, openPage: () => browser.newPage(), credentials, live, probe, logger }));
     } catch (error) {
       logger.error?.(`${adapter.label}: ${errorText(error)}`);
       summary.push({ supplier: adapter.id, status: "error" });

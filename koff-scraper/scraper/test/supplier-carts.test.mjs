@@ -156,3 +156,13 @@ test("the worker only talks to the owned deployment with a real sync secret", ()
   assert.throws(() => createCaseKingSupplierClient({ url: "https://evil.convex.cloud", syncSecret: "x".repeat(40) }));
   assert.throws(() => createCaseKingSupplierClient({ url: "https://aware-toucan-771.eu-west-1.convex.cloud", syncSecret: "short" }));
 });
+
+test("probe checks one known product and never touches the queue", async () => {
+  const client = fakeClient([]);
+  let seen = null;
+  const adapter = fakeAdapter({ probeCode: "64988", prepare: async (_p, rows) => { seen = rows; return { ready: rows, failed: [], plan: null }; } });
+  const result = await drainSupplier({ adapter, client, openPage, credentials: { email: "e", password: "p" }, live: false, probe: true, logger: {} });
+  assert.equal(result.status, "dry_run");
+  assert.equal(seen[0].code, "64988");
+  assert.deepEqual(client.calls, []);
+});
