@@ -23,6 +23,14 @@ on:
         description: 'How many order lines this run may process: all, or a number (max 2000)'
         required: false
         default: 'all'
+      supplier_probe:
+        description: 'Supplier carts PROBE only (PhonePlay/Homescreen/Omax/LStar): log in and check one known product each, add nothing, skip Koff'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
 
 permissions:
   contents: read
@@ -35,7 +43,7 @@ concurrency:
 
 jobs:
   drain:
-    if: ${{ github.event_name == 'schedule' || github.event.inputs.confirm_live == 'true' }}
+    if: ${{ github.event_name == 'schedule' || github.event.inputs.confirm_live == 'true' || github.event.inputs.supplier_probe == 'true' }}
     # Since 2026-10-27 Koff sits behind a Cloudflare check that only lets a
     # real browser through, so this runs on the owner's computer (self-hosted
     # runner, labels self-hosted/Windows/koff) and sends Koff requests through
@@ -64,6 +72,7 @@ jobs:
           if not "%RC%"=="0" powershell -NoProfile -Command "Get-Content -Encoding UTF8 install.log -Tail 20 | ForEach-Object { '::error::' + $_ }"
           exit /b %RC%
       - name: Run Koff fulfillment drain (strictly sequential, bounded)
+        if: ${{ github.event_name == 'schedule' || github.event.inputs.confirm_live == 'true' }}
         env:
           KOFF_EMAIL: ${{ secrets.KOFF_EMAIL }}
           KOFF_PASSWORD: ${{ secrets.KOFF_PASSWORD }}
@@ -77,4 +86,34 @@ jobs:
           set RC=%ERRORLEVEL%
           type run.log
           if not "%RC%"=="0" powershell -NoProfile -Command "Get-Content -Encoding UTF8 run.log -Tail 20 | ForEach-Object { '::error::' + $_ }"
+          exit /b %RC%
+      # pkg-supplier-carts (owner, 2026-12-05): right after Koff, the same run
+      # puts the PhonePlay / Homescreen / Omax / LStar lines of the orders into
+      # those suppliers' carts. It never places an order - the owner confirms
+      # each cart himself. Runs even if the Koff step failed (Koff being down
+      # must not hold the other suppliers back).
+      #
+      # DRY RUN until the repository variable SUPPLIER_CART_LIVE is "true"
+      # (Settings -> Secrets and variables -> Actions -> Variables): the dry
+      # run logs in and checks every waiting line, but adds nothing.
+      - name: Run supplier-cart drain (PhonePlay, Homescreen, Omax, LStar)
+        if: ${{ !cancelled() }}
+        env:
+          CASEKING_CONVEX_URL: ${{ secrets.CASEKING_SYNC_CONVEX_URL }}
+          CASEKING_SYNC_SECRET: ${{ secrets.CASEKING_SYNC_DEV_SECRET }}
+          SUPPLIER_CART_LIVE: ${{ github.event.inputs.supplier_probe != 'true' && vars.SUPPLIER_CART_LIVE || 'false' }}
+          SUPPLIER_CART_PROBE: ${{ github.event.inputs.supplier_probe || 'false' }}
+          PHONEPLAY_EMAIL: ${{ secrets.PHONEPLAY_EMAIL }}
+          PHONEPLAY_PASSWORD: ${{ secrets.PHONEPLAY_PASSWORD }}
+          HOMESCREEN_EMAIL: ${{ secrets.HOMESCREEN_EMAIL }}
+          HOMESCREEN_PASSWORD: ${{ secrets.HOMESCREEN_PASSWORD }}
+          OMAX_EMAIL: ${{ secrets.OMAX_EMAIL }}
+          OMAX_PASSWORD: ${{ secrets.OMAX_PASSWORD }}
+          LSTAR_EMAIL: ${{ secrets.LSTAR_EMAIL }}
+          LSTAR_PASSWORD: ${{ secrets.LSTAR_PASSWORD }}
+        run: |
+          node supplier-cart-drain.mjs > supplier-run.log 2>&1
+          set RC=%ERRORLEVEL%
+          type supplier-run.log
+          if not "%RC%"=="0" powershell -NoProfile -Command "Get-Content -Encoding UTF8 supplier-run.log -Tail 20 | ForEach-Object { '::error::' + $_ }"
           exit /b %RC%

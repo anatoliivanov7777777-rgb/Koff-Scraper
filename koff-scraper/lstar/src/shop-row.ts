@@ -37,6 +37,8 @@ export interface ShopRow {
   costPrice: number;
   ean: string;
   supplierSku: string;
+  /** Артикулният номер на LStar, по който импортът на количката им намира продукта. */
+  supplierOrderCode: string;
   publicMaker: string;
   category: string;
   brand: string;
@@ -353,6 +355,7 @@ export function buildShopRow(p: ScrapedProduct): BuildResult {
       costPrice: prices.base,
       ean: p.ean,
       supplierSku: code,
+      supplierOrderCode: (p.orderCode ?? "").trim(),
       publicMaker: maker,
       category: KIND_CATEGORY[kind],
       brand,

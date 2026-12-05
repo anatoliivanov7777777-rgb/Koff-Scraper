@@ -128,6 +128,7 @@ describe("parseProductPage", () => {
       brand: "GUESS",
       model: "2334081",
       sku: "95281488",
+      orderCode: "95281488",
       priceEur: 14.17,
       priceBasis: "exclusive",
       vatRatio: 1.2,
